@@ -2,15 +2,22 @@ const http = require("http");
 
 
 const tasks = [
-    "Do homework",
-    "Feed the dog",
-    "Play games"
+    { title: "Do homework", description: "", status: "To do", priority: "medium", dueDate: "23/3/2026" },
+    { title: "Feed the dog", description: "", status: "In progree", priority: "medium", dueDate: "30/3/2026" },
+    { title: "Play games", description: "", status: "To do", priority: "medium", dueDate: "28/3/2026" }
 ];
 
 const server = http.createServer((req, res) => {
     // Set CORS headers to allow requests from any origin
     res.setHeader("Access-Control-Allow-Origin", "http://localhost:5173");
-    res.setHeader("Access-Control-Allow-Methods", "GET");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+    if (req.method === "OPTIONS") {
+        res.writeHead(200);
+        res.end();
+        return;
+    }
 
     res.setHeader("Content-Type", "application/json");
 
@@ -24,15 +31,23 @@ const server = http.createServer((req, res) => {
         req.on("end", () => {
             try {
                 const data = JSON.parse(body);
-                const newTask = data.taskTitle;
+                const { taskTitle, taskDescription, status, priority, dueDate } = data;
                 
-                // check if task is not empty
-                if (!newTask || newTask.trim() === "") {
+                // check if title is not empty
+                if (!taskTitle || taskTitle.trim() === "") {
                     res.writeHead(400);
                     res.end(JSON.stringify({ error: "Task title cannot be empty" }));
                     return;
                 }
 
+                const newTask = {
+                    title: taskTitle,
+                    description: taskDescription,
+                    status: status || "To do",
+                    priority: priority || "medium",
+                    dueDate: dueDate
+                };
+                
                 tasks.push(newTask);
                 res.writeHead(200);
                 res.end(JSON.stringify({ message: "Task added successfully", task: newTask, allTasks: tasks }));
