@@ -1,16 +1,16 @@
 const http = require("http");
-
+const { randomUUID } = require("crypto");
 
 const tasks = [
-    { title: "Do homework", description: "", status: "To do", priority: "medium", dueDate: "23/3/2026" },
-    { title: "Feed the dog", description: "", status: "In progree", priority: "medium", dueDate: "30/3/2026" },
-    { title: "Play games", description: "", status: "To do", priority: "medium", dueDate: "28/3/2026" }
+    { id: randomUUID(), title: "Do homework", description: "", status: "To do", priority: "medium", dueDate: "2026-03-26" },
+    { id: randomUUID(), title: "Feed the dog", description: "", status: "In progress", priority: "medium", dueDate: "2026-03-30" },
+    { id: randomUUID(), title: "Play games", description: "", status: "To do", priority: "medium", dueDate: "2026-03-28" }
 ];
 
 const server = http.createServer((req, res) => {
     // Set CORS headers to allow requests from any origin
     res.setHeader("Access-Control-Allow-Origin", "http://localhost:5173");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
     if (req.method === "OPTIONS") {
@@ -41,6 +41,7 @@ const server = http.createServer((req, res) => {
                 }
 
                 const newTask = {
+                    id: randomUUID(),
                     title: taskTitle,
                     description: taskDescription,
                     status: status || "To do",
@@ -57,6 +58,35 @@ const server = http.createServer((req, res) => {
                 res.end(JSON.stringify({ error: "Invalid JSON data" }));
             }
         });
+    } else if (req.url.startsWith("/tasks/") && req.method === "DELETE") {
+        try {
+            const taskId = req.url.split("/")[2];
+            
+            if (!taskId || taskId.trim() === "") {
+                res.writeHead(400);
+                res.end(JSON.stringify({ error: "Task ID is required" }));
+                return;
+            }
+            
+            const taskIndex = tasks.findIndex(task => task.id === taskId);
+
+            if (taskIndex === -1) {
+                res.writeHead(404);
+                res.end(JSON.stringify({ error: "Task not found" }));
+                return;
+            }
+
+            const deletedTask = tasks.splice(taskIndex, 1)[0];
+            res.writeHead(200);
+            res.end(JSON.stringify({ 
+                message: "Task deleted successfully", 
+                deletedTask: deletedTask, 
+                allTasks: tasks 
+            }));
+        } catch (error) {
+            res.writeHead(500);
+            res.end(JSON.stringify({ error: "Internal server error" }));
+        }
     } else {
         res.writeHead(404);
         res.end(JSON.stringify({ error: "Endpoint not found" }));
